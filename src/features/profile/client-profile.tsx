@@ -1,13 +1,29 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- client logo hosts are configured at runtime */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { ClientLogo } from "@/components/client-logo";
 import { ErrorState, LoadingState } from "@/components/data-state";
-import { StatusBadge } from "@/components/status-badge";
-import { apiRequest } from "@/lib/api-client";
-import { isSafeHttpUrl } from "@/lib/format";
-import type { ClientProfile as ClientProfileData } from "@/types/api";
+import { useClientProfile } from "@/features/profile/profile-context";
 
-export function ClientProfile() { const [profile, setProfile] = useState<ClientProfileData | null>(null); const [error, setError] = useState<string | null>(null); const load = useCallback(async () => { await Promise.resolve(); setError(null); try { setProfile(await apiRequest<ClientProfileData>("client/profile")); } catch (caught) { setError(caught instanceof Error ? caught.message : "Your business profile could not be loaded."); } }, []); useEffect(() => { void Promise.resolve().then(load); }, [load]); if (error) return <ErrorState message={error} onRetry={() => void load()} />; if (!profile) return <LoadingState label="Loading business profile" />;
-  return <div className="grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]"><section className="border-t-2 border-[var(--forest)] pt-5"><div className="flex h-36 items-center justify-center border border-[var(--line)] bg-[var(--paper)]">{isSafeHttpUrl(profile.logoUrl) ? <img src={profile.logoUrl!} alt={`${profile.businessName} logo`} width={180} height={110} className="max-h-28 w-auto object-contain" /> : <span className="eyebrow">Business account</span>}</div><h2 className="display-type mt-5 text-2xl text-[var(--forest-deep)]">{profile.businessName}</h2><div className="mt-3"><StatusBadge status={profile.status} /></div>{profile.businessType ? <p className="mt-3 text-sm text-[var(--muted)]">{profile.businessType}</p> : null}</section><section className="border-t border-[var(--line-strong)] pt-5"><p className="eyebrow">Account record</p><h2 className="display-type mt-1 text-2xl">Business details</h2><dl className="mt-7 grid gap-x-10 gap-y-7 sm:grid-cols-2"><ProfileField label="Contact name">{profile.contactName || "Not provided"}</ProfileField><ProfileField label="Email">{profile.email || "Not provided"}</ProfileField><ProfileField label="Phone">{profile.phone || "Not provided"}</ProfileField><ProfileField label="Business address">{profile.businessAddress || "Not provided"}</ProfileField><ProfileField label="Default delivery address">{profile.deliveryAddress || "Not provided"}</ProfileField></dl><p className="mt-9 border-t border-[var(--line)] pt-5 text-sm leading-6 text-[var(--muted)]">Contact Ikore operations if these business details need to be changed.</p></section></div>;
+export function ClientProfile() {
+  const { profile, error, reload } = useClientProfile();
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!profile) return <LoadingState label="Loading business profile" />;
+  return <div className="max-w-3xl">
+    <header className="flex flex-wrap items-center gap-6">
+      <ClientLogo name={profile.businessName} url={profile.logoUrl} size="large" />
+      <div><h1 className="text-4xl leading-tight sm:text-[2.75rem]">{profile.businessName}</h1>{profile.businessType ? <p className="mt-1 text-[var(--ink-soft)]">{profile.businessType}</p> : null}</div>
+    </header>
+    <dl className="sheet mt-10 divide-y divide-[var(--line)] px-5 sm:px-7">
+      <ProfileField label="Contact name">{profile.contactName}</ProfileField>
+      <ProfileField label="Email">{profile.email}</ProfileField>
+      <ProfileField label="Phone">{profile.phone}</ProfileField>
+      <ProfileField label="Business address">{profile.businessAddress}</ProfileField>
+      <ProfileField label="Delivery address">{profile.deliveryAddress}</ProfileField>
+    </dl>
+    <p className="mt-5 text-[var(--ink-soft)]">To change your logo or any of these details, contact Ikore.</p>
+  </div>;
 }
-function ProfileField({ label, children }: { label: string; children: ReactNode }) { return <div><dt className="eyebrow">{label}</dt><dd className="mt-2 whitespace-pre-wrap text-sm font-medium leading-6">{children}</dd></div>; }
+
+function ProfileField({ label, children }: { label: string; children?: ReactNode }) {
+  return <div className="grid gap-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)]"><dt className="text-[var(--ink-soft)]">{label}</dt><dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] font-medium">{children || <span className="font-normal text-[var(--ink-soft)]">Not provided</span>}</dd></div>;
+}

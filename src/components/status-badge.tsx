@@ -1,3 +1,23 @@
 import { humanizeStatus } from "@/lib/format";
-const positive = new Set(["ACTIVE", "CONFIRMED", "PAID", "DELIVERED", "COMPLETED"]); const warning = new Set(["PENDING", "SUBMITTED", "PAYMENT_SUBMITTED", "AWAITING_PAYMENT", "PROCUREMENT_IN_PROGRESS", "OUT_FOR_DELIVERY", "REFUND_PENDING"]); const negative = new Set(["INACTIVE", "REJECTED", "FAILED", "CANCELLED"]);
-export function StatusBadge({ status }: { status: string }) { const style = positive.has(status) ? "status-positive" : warning.has(status) ? "status-warning" : negative.has(status) ? "status-negative" : ""; return <span className={`status-label ${style}`}>{humanizeStatus(status)}</span>; }
+
+const styles: Record<string, string> = {
+  AWAITING_PAYMENT: "status-action",
+  REJECTED: "status-action",
+  PAYMENT_SUBMITTED: "status-progress",
+  SUBMITTED: "status-progress",
+  PAID: "status-progress",
+  CONFIRMED: "status-progress",
+  PROCUREMENT_IN_PROGRESS: "status-progress",
+  SCHEDULED: "status-progress",
+  OUT_FOR_DELIVERY: "status-progress",
+  ACTIVE: "status-done",
+  DELIVERED: "status-done",
+  COMPLETED: "status-done",
+  INACTIVE: "status-negative",
+  FAILED: "status-negative",
+  CANCELLED: "status-negative",
+};
+
+export function StatusBadge({ status }: { status: string }) {
+  return <span className={`status ${styles[status] ?? ""}`}>{humanizeStatus(status)}</span>;
+}
